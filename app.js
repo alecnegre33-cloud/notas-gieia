@@ -405,11 +405,11 @@
       const max = C.maxActo(p.acto);
       const res = simular(a, p.acto, s.v);
       simHtml = `<select class="s" data-sim-sel="${id}">${pend.map((q) => `<option value="${q.acto.id}" ${q.acto.id === s.acto ? "selected" : ""}>${esc(q.acto.nombre)}</option>`).join("")}</select>
-        <div class="kv p13" style="margin-top:12px"><span class="muted">Nota en ${esc(p.acto.id)}</span><b class="mono">${fmtN(s.v)}${max !== 10 ? " / " + fmtN(max) : ""}</b></div>
+        <div class="kv p13" style="margin-top:12px"><span class="muted">Nota en ${esc(p.acto.id)}</span><b class="mono"><span data-sim-out="v">${fmtN(s.v)}</span>${max !== 10 ? " / " + fmtN(max) : ""}</b></div>
         <input type="range" min="0" max="${max}" step="${max <= 3 ? 0.05 : 0.1}" value="${s.v}" data-sim-range="${id}">
         <div class="kv small dim"><span>0</span><span>${fmtN(max)}</span></div>
-        <div class="kv p13" style="margin-top:10px"><span class="muted">Nota final si el resto lo sacas a tu nivel (${fmt(res.nivel)})</span><b class="mono">${fmt(res.final)}</b></div>
-        <div class="kv p13"><span class="muted">Para aprobar necesitarías en el resto</span><b class="mono">${needCorto(res.para5)}</b></div>`;
+        <div class="kv p13" style="margin-top:10px"><span class="muted">Nota final si el resto lo sacas a tu nivel (<span data-sim-out="nivel">${fmt(res.nivel)}</span>)</span><b class="mono" data-sim-out="final">${fmt(res.final)}</b></div>
+        <div class="kv p13"><span class="muted">Para aprobar necesitarías en el resto</span><b class="mono" data-sim-out="para5">${needCorto(res.para5)}</b></div>`;
     }
 
     return `
@@ -937,9 +937,15 @@
     if (t.id === "wiz-in") { efectoAsistente(); return; }
     if (t.matches("[data-sim-range]")) {
       const id = t.dataset.simRange;
-      ui.sim[id] = { acto: ui.sim[id].acto, v: parseFloat(t.value) };
-      const y = window.scrollY; render(); window.scrollTo(0, y);
-      const r = $(`[data-sim-range="${id}"]`); if (r) r.focus();
+      const v = parseFloat(t.value);
+      ui.sim[id] = { acto: ui.sim[id].acto, v };
+      // Sin render(): redibujar quitaría el deslizador mientras se arrastra.
+      const a = C.porId[id];
+      const acto = a.grupos.flatMap((g) => g.actos).find((q) => q.id === ui.sim[id].acto);
+      const res = simular(a, acto, v);
+      const out = (k, html) => { const el = $(`[data-sim-out="${k}"]`); if (el) el.innerHTML = html; };
+      out("v", fmtN(v)); out("nivel", fmt(res.nivel)); out("final", fmt(res.final)); out("para5", needCorto(res.para5));
+      return;
     }
     if (t.matches("input.g")) t.classList.remove("err");
   });
